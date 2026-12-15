@@ -9,8 +9,8 @@
   <header>
     <div class="logo">🍊</div>
     <div>
-      <h1>설문지 → 구글 폼</h1>
-      <p class="sub">마크다운 설문지를 폼에 자동으로 넣어요</p>
+      <h1>설문지 → 구글 폼 <span id="version" class="version"></span></h1>
+      <p class="sub">엑셀 양식에 적은 설문을 폼에 자동으로 넣어요</p>
     </div>
   </header>
 
@@ -25,10 +25,19 @@
   </section>
 
   <section class="box">
-    <div class="label">설문지 파일</div>
+    <div class="label">① 엑셀 양식 받기</div>
+    <div class="row">
+      <button id="dlBlank" class="ghost" type="button">빈 양식</button>
+      <button id="dlSample" class="ghost" type="button">예시 양식 (제주 설문)</button>
+    </div>
+    <p class="hint">양식에 질문을 적고 저장한 뒤 아래에 올리세요.</p>
+  </section>
+
+  <section class="box">
+    <div class="label">② 설문 파일 올리기</div>
     <label id="drop" class="drop">
-      <input id="file" type="file" accept=".md,.markdown,.txt">
-      <span id="dropText">여기를 눌러 <b>설문지.md</b>를 고르거나<br>파일을 끌어다 놓으세요</span>
+      <input id="file" type="file" accept=".xlsx,.md,.markdown,.txt">
+      <span id="dropText">여기를 눌러 <b>엑셀 양식(.xlsx)</b>을 고르거나<br>파일을 끌어다 놓으세요 <span class="meta">(.md 도 돼요)</span></span>
     </label>
   </section>
 
@@ -52,6 +61,8 @@
   </footer>
 
   <script src="parser.js"></script>
+  <script src="xlsx.js"></script>
+  <script src="excel-survey.js"></script>
   <script src="forms-api.js"></script>
   <script src="popup.js"></script>
 </body>

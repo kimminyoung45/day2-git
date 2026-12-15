@@ -2,7 +2,8 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const TYPE_NAME = { single: '하나 고르기', multi: '여러 개', paragraph: '주관식' };
+  const TYPE_NAME = { single: '하나 고르기', multi: '여러 개', paragraph: '장문', short: '단답' };
+  const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   const hasChrome = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id;
 
   let tab = null;
@@ -14,6 +15,10 @@
   init();
 
   async function init() {
+    showVersion();
+    $('dlBlank').addEventListener('click', () => downloadTemplate(false));
+    $('dlSample').addEventListener('click', () => downloadTemplate(true));
+
     if (hasChrome) {
       const clientId = ((chrome.runtime.getManifest().oauth2 || {}).client_id) || '';
       configured = /\.apps\.googleusercontent\.com$/.test(clientId) && !clientId.startsWith('여기에');
@@ -54,18 +59,61 @@
     }
   }
 
-  function loadFile(file) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      fileName = file.name;
-      survey = parseSurveyMarkdown(reader.result);
-      $('dropText').innerHTML = '';
-      $('dropText').append('📄 ', Object.assign(document.createElement('b'), { textContent: file.name }), document.createElement('br'), '다른 파일을 고르려면 다시 누르세요');
-      renderPreview();
+  async function showVersion() {
+    let version = '';
+    if (hasChrome) version = chrome.runtime.getManifest().version;
+    else version = await fetch('manifest.json').then(r => r.json()).then(m => m.version).catch(() => '');
+    $('version').textContent = version ? 'v' + version : '';
+  }
+
+  async function downloadTemplate(withSample) {
+    try {
+      let sample = null;
+      if (withSample) {
+        const md = await fetch('sample/survey-example.md').then(r => {
+          if (!r.ok) throw new Error('예시 파일을 찾지 못했어요.');
+          return r.text();
+        });
+        sample = parseSurveyMarkdown(md);
+      }
+      const bytes = ExcelSurvey.buildTemplate(sample);
+      const url = URL.createObjectURL(new Blob([bytes], { type: XLSX_TYPE }));
+      const a = Object.assign(document.createElement('a'), {
+        href: url,
+        download: withSample ? '설문지-예시-양식.xlsx' : '설문지-양식.xlsx'
+      });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) {
+      showStatus({ state: 'error', message: '양식을 만들지 못했어요. ' + e.message });
+    }
+  }
+
+  async function loadFile(file) {
+    const name = file.name.toLowerCase();
+    try {
+      if (name.endsWith('.xls')) {
+        throw new Error('옛날 엑셀 형식(.xls)은 읽을 수 없어요. 엑셀에서 "다른 이름으로 저장" → "Excel 통합 문서(.xlsx)"로 저장해 주세요.');
+      }
+      survey = name.endsWith('.xlsx')
+        ? await ExcelSurvey.readSurveyWorkbook(await file.arrayBuffer())
+        : parseSurveyMarkdown(await file.text());
+    } catch (e) {
+      survey = null;
+      $('previewBox').hidden = true;
+      $('optionBox').hidden = true;
       updateButton();
-    };
-    reader.onerror = () => showStatus({ state: 'error', message: '파일을 읽지 못했어요.' });
-    reader.readAsText(file, 'utf-8');
+      showStatus({ state: 'error', message: e.message || '파일을 읽지 못했어요.' });
+      return;
+    }
+    fileName = file.name;
+    $('status').hidden = true;
+    $('dropText').innerHTML = '';
+    $('dropText').append('📄 ', Object.assign(document.createElement('b'), { textContent: file.name }), document.createElement('br'), '다른 파일을 고르려면 다시 누르세요');
+    renderPreview();
+    updateButton();
   }
 
   function renderPreview() {
@@ -110,7 +158,7 @@
     const replace = $('optReplace').checked;
     btn.textContent = replace ? '기존 문항 지우고 입력하기' : '폼에 입력하기';
     btn.classList.toggle('danger', replace);
-    const ready = survey && survey.items.some(it => it.kind === 'question');
+    const ready = !!survey && survey.items.some(it => it.kind === 'question');
     btn.disabled = !(hasChrome && configured && formId && ready);
   }
 

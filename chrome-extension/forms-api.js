@@ -64,8 +64,8 @@
     const help = [it.helpText, it.max ? `최대 ${it.max}개까지 골라 주세요.` : ''].filter(Boolean).join(' ');
     if (help) item.description = help;
 
-    if (it.type === 'paragraph') {
-      item.questionItem = { question: { required: !!it.required, textQuestion: { paragraph: true } } };
+    if (it.type === 'paragraph' || it.type === 'short') {
+      item.questionItem = { question: { required: !!it.required, textQuestion: { paragraph: it.type === 'paragraph' } } };
       return item;
     }
 
