@@ -1,0 +1,144 @@
+(function () {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const TYPE_NAME = { single: '하나 고르기', multi: '여러 개', paragraph: '주관식' };
+  const hasChrome = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id;
+
+  let tab = null;
+  let formId = null;
+  let survey = null;
+  let fileName = '';
+  let configured = true;
+
+  init();
+
+  async function init() {
+    if (hasChrome) {
+      const clientId = ((chrome.runtime.getManifest().oauth2 || {}).client_id) || '';
+      configured = /\.apps\.googleusercontent\.com$/.test(clientId) && !clientId.startsWith('여기에');
+      $('setupBox').hidden = configured;
+
+      [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      formId = FormsApi.getFormIdFromUrl(tab && tab.url);
+    }
+    showFormState();
+
+    $('file').addEventListener('change', e => e.target.files[0] && loadFile(e.target.files[0]));
+    const drop = $('drop');
+    ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', e => e.dataTransfer.files[0] && loadFile(e.dataTransfer.files[0]));
+
+    $('optReplace').addEventListener('change', updateButton);
+    $('go').addEventListener('click', start);
+
+    if (hasChrome) {
+      const { lastRun } = await chrome.storage.local.get('lastRun');
+      if (lastRun && lastRun.formId === formId) showStatus(lastRun);
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes.lastRun) showStatus(changes.lastRun.newValue);
+      });
+    }
+    updateButton();
+  }
+
+  function showFormState() {
+    const el = $('formState');
+    if (formId) {
+      el.className = 'state ok';
+      el.textContent = (tab.title || '구글 폼').replace(/ - Google (Forms|설문지)$/, '') + ' (수정 화면)';
+    } else {
+      el.className = 'state bad';
+      el.textContent = '구글 폼 "수정" 화면(docs.google.com/forms/d/…/edit)을 열어 둔 채로 눌러 주세요.';
+    }
+  }
+
+  function loadFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      fileName = file.name;
+      survey = parseSurveyMarkdown(reader.result);
+      $('dropText').innerHTML = '';
+      $('dropText').append('📄 ', Object.assign(document.createElement('b'), { textContent: file.name }), document.createElement('br'), '다른 파일을 고르려면 다시 누르세요');
+      renderPreview();
+      updateButton();
+    };
+    reader.onerror = () => showStatus({ state: 'error', message: '파일을 읽지 못했어요.' });
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function renderPreview() {
+    const questions = survey.items.filter(it => it.kind === 'question');
+    const sections = survey.items.length - questions.length;
+    $('summary').textContent = `${survey.title || '(제목 없음)'} · 문항 ${questions.length}개` + (sections ? ` · 구분 ${sections}개` : '');
+
+    const list = $('items');
+    list.innerHTML = '';
+    for (const it of survey.items) {
+      const li = document.createElement('li');
+      if (it.kind === 'section') {
+        li.className = 'section';
+        li.textContent = it.title;
+      } else {
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + it.type;
+        badge.textContent = TYPE_NAME[it.type];
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        const bits = [];
+        if (it.options.length) bits.push(`선택지 ${it.options.length}개`);
+        if (it.other) bits.push('기타 칸');
+        if (it.max) bits.push(`최대 ${it.max}개`);
+        bits.push(it.required ? '필수' : '선택');
+        meta.textContent = bits.join(' · ');
+        li.append(badge, it.title, meta);
+      }
+      list.append(li);
+    }
+
+    const warn = $('warnings');
+    warn.innerHTML = '';
+    for (const w of survey.warnings) warn.append(Object.assign(document.createElement('li'), { textContent: w }));
+
+    $('previewBox').hidden = false;
+    $('optionBox').hidden = false;
+  }
+
+  function updateButton() {
+    const btn = $('go');
+    const replace = $('optReplace').checked;
+    btn.textContent = replace ? '기존 문항 지우고 입력하기' : '폼에 입력하기';
+    btn.classList.toggle('danger', replace);
+    const ready = survey && survey.items.some(it => it.kind === 'question');
+    btn.disabled = !(hasChrome && configured && formId && ready);
+  }
+
+  async function start() {
+    const options = {
+      updateInfo: $('optInfo').checked,
+      splitPages: $('optPages').checked,
+      replaceExisting: $('optReplace').checked
+    };
+    $('go').disabled = true;
+    showStatus({ state: 'running' });
+    await chrome.runtime.sendMessage({ type: 'fill-form', tabId: tab.id, formId, survey, options, fileName });
+  }
+
+  function showStatus(s) {
+    if (!s) return;
+    const el = $('status');
+    el.hidden = false;
+    el.className = 'status ' + s.state;
+    if (s.state === 'running') {
+      el.textContent = '폼에 넣는 중이에요… 구글 로그인 창이 뜨면 허용해 주세요. 이 창이 닫혀도 계속 진행돼요.';
+    } else if (s.state === 'done') {
+      el.textContent = `완료! 문항과 구분 제목 ${s.created}개를 넣었어요` + (s.deleted ? ` (기존 ${s.deleted}개 삭제)` : '') +
+        '. 폼 화면을 새로 고쳤어요.';
+      updateButton();
+    } else {
+      el.textContent = '실패: ' + (s.message || '알 수 없는 오류');
+      updateButton();
+    }
+  }
+})();

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>설문지 → 구글 폼</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="logo">🍊</div>
+    <div>
+      <h1>설문지 → 구글 폼</h1>
+      <p class="sub">마크다운 설문지를 폼에 자동으로 넣어요</p>
+    </div>
+  </header>
+
+  <section id="formBox" class="box">
+    <div class="label">지금 열린 폼</div>
+    <div id="formState" class="state">확인하는 중…</div>
+  </section>
+
+  <section id="setupBox" class="box warn" hidden>
+    <strong>처음 한 번 설정이 필요해요</strong>
+    <p>manifest.json 의 <code>client_id</code>에 Google Cloud에서 만든 클라이언트 ID를 넣어 주세요. 방법은 README.md 에 있어요.</p>
+  </section>
+
+  <section class="box">
+    <div class="label">설문지 파일</div>
+    <label id="drop" class="drop">
+      <input id="file" type="file" accept=".md,.markdown,.txt">
+      <span id="dropText">여기를 눌러 <b>설문지.md</b>를 고르거나<br>파일을 끌어다 놓으세요</span>
+    </label>
+  </section>
+
+  <section id="previewBox" class="box" hidden>
+    <div class="label">미리보기</div>
+    <div id="summary" class="summary"></div>
+    <ol id="items" class="items"></ol>
+    <ul id="warnings" class="warnings"></ul>
+  </section>
+
+  <section id="optionBox" class="box" hidden>
+    <label class="opt"><input type="checkbox" id="optInfo" checked> 폼 제목과 설명도 설문지대로 바꾸기</label>
+    <label class="opt"><input type="checkbox" id="optPages"> 1부·2부·3부를 각각 다른 페이지로 나누기</label>
+    <label class="opt danger"><input type="checkbox" id="optReplace"> 폼에 있던 문항을 모두 지우고 넣기</label>
+  </section>
+
+  <div id="status" class="status" hidden></div>
+
+  <footer>
+    <button id="go" disabled>폼에 입력하기</button>
+  </footer>
+
+  <script src="parser.js"></script>
+  <script src="forms-api.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
