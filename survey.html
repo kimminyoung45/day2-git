@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF6EE">
+<title>제주 여행 불편 사항 설문</title>
+<style>
+  :root {
+    --sea: #0B7A8A;
+    --sea-deep: #075866;
+    --sea-soft: #E4F3F4;
+    --tangerine: #F0801A;
+    --tangerine-deep: #D96C0B;
+    --canola: #F7C948;
+    --oreum: #5B8C6A;
+    --basalt: #2E2F33;
+    --muted: #6E6A64;
+    --sand: #FBF6EE;
+    --line: #E6DDD0;
+    --track: #EADFCF;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; }
+
+  body {
+    background: var(--sand);
+    color: var(--basalt);
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- 위쪽: 진행 바 ---------- */
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 12px 20px 10px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    background: rgba(251, 246, 238, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .top[hidden] { display: none; }
+
+  .top-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .back {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin-left: -8px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--basalt);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .back:hover { background: rgba(46, 47, 51, 0.06); }
+  .back:focus-visible { outline: 3px solid rgba(11, 122, 138, 0.4); outline-offset: 1px; }
+
+  .progress {
+    flex: 1;
+    height: 8px;
+    border-radius: 99px;
+    background: var(--track);
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--sea-deep), var(--sea) 60%, #1AA0A6);
+    position: relative;
+    transition: width 0.35s ease;
+  }
+  /* 진행 바 끝의 귤 표시 */
+  .progress-fill::after {
+    content: "";
+    position: absolute;
+    right: -7px;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin-top: -7px;
+    border-radius: 50%;
+    background: var(--tangerine);
+    box-shadow: 0 0 0 3px var(--sand);
+  }
+
+  .count {
+    flex: none;
+    min-width: 48px;
+    text-align: right;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- 본문 ---------- */
+  main {
+    flex: 1;
+    padding: 12px 20px 128px;
+    overflow-x: hidden;
+  }
+
+  .screen { animation: in-right 0.3s ease both; }
+  .screen.from-left { animation-name: in-left; }
+  @keyframes in-right { from { opacity: 0; transform: translateX(24px); } }
+  @keyframes in-left  { from { opacity: 0; transform: translateX(-24px); } }
+
+  .part {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: var(--sea-soft);
+    color: var(--sea-deep);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .q {
+    margin: 14px 0 6px;
+    font-size: 22px;
+    line-height: 1.4;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    word-break: keep-all;
+  }
+  .q:focus { outline: none; }
+  .q-num { color: var(--sea); margin-right: 4px; }
+
+  .hint {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: var(--muted);
+    word-break: keep-all;
+  }
+  .hint strong { color: var(--tangerine-deep); }
+
+  /* ---------- 선택지 ---------- */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+    font-size: 16px;
+    line-height: 1.45;
+    word-break: keep-all;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, opacity 0.15s;
+  }
+  .opt input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+  }
+  .opt:hover { border-color: #CDBFAC; }
+  .opt:focus-within { outline: 3px solid rgba(11, 122, 138, 0.35); outline-offset: 2px; }
+
+  .mark {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border: 2px solid #C9BEAF;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: transparent;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .multi .mark { border-radius: 7px; }
+  .mark svg { width: 14px; height: 14px; }
+
+  .opt.selected {
+    border-color: var(--sea);
+    background: var(--sea-soft);
+    font-weight: 600;
+  }
+  .opt.selected .mark {
+    background: var(--sea);
+    border-color: var(--sea);
+    color: #fff;
+  }
+  .opt.disabled { opacity: 0.45; cursor: not-allowed; }
+  .opt.disabled:hover { border-color: var(--line); }
+
+  .field {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--basalt);
+    font: inherit;
+    font-size: 16px; /* iOS 확대 방지 */
+  }
+  .field:focus { outline: none; border-color: var(--sea); box-shadow: 0 0 0 3px rgba(11, 122, 138, 0.18); }
+  .field::placeholder { color: #A9A197; }
+
+  .other-wrap { margin: -2px 0 2px; }
+  .other-wrap[hidden] { display: none; }
+
+  textarea.field {
+    min-height: 180px;
+    resize: vertical;
+    line-height: 1.6;
+  }
+  .char-count {
+    margin-top: 6px;
+    text-align: right;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ---------- 아래쪽 버튼 ---------- */
+  .bottom {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    padding: 20px 20px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--sand) 72%, rgba(251, 246, 238, 0));
+  }
+  .bottom[hidden] { display: none; }
+  .bottom-inner { max-width: 440px; margin: 0 auto; }
+
+  .btn {
+    width: 100%;
+    height: 56px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--sea);
+    color: #fff;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:hover { background: var(--sea-deep); }
+  .btn:active { transform: scale(0.985); }
+  .btn:focus-visible { outline: 3px solid rgba(11, 122, 138, 0.45); outline-offset: 3px; }
+  .btn.submit { background: var(--tangerine); }
+  .btn.submit:hover { background: var(--tangerine-deep); }
+  .btn:disabled { background: #D3C9BB; cursor: not-allowed; transform: none; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--sea-deep);
+    border: 1.5px solid var(--sea);
+  }
+  .btn-ghost:hover { background: var(--sea-soft); }
+
+  /* ---------- 시작 화면 ---------- */
+  .hero {
+    margin: 0 -20px 4px;
+    line-height: 0;
+  }
+  .hero svg { width: 100%; height: auto; display: block; }
+
+  .intro-title {
+    margin: 18px 0 10px;
+    font-size: 27px;
+    line-height: 1.35;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    word-break: keep-all;
+  }
+  .intro-title em { font-style: normal; color: var(--tangerine-deep); }
+  .intro-text {
+    margin: 0 0 20px;
+    color: #4D4A45;
+    word-break: keep-all;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .meta li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 99px;
+    background: #fff;
+    border: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .meta .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sea); }
+  .meta li:nth-child(2) .dot { background: var(--tangerine); }
+  .meta li:nth-child(3) .dot { background: var(--oreum); }
+
+  /* ---------- 감사 화면 ---------- */
+  .thanks {
+    min-height: calc(100dvh - 160px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding-top: 40px;
+  }
+  .thanks svg { width: 132px; height: 132px; }
+  .thanks-title {
+    margin: 18px 0 10px;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .thanks-text {
+    margin: 0 0 8px;
+    color: #4D4A45;
+    word-break: keep-all;
+  }
+  .thanks-sub {
+    margin: 0 0 32px;
+    font-weight: 700;
+    color: var(--sea-deep);
+  }
+  .thanks .btn { max-width: 280px; }
+
+  .wave-bottom {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 0;
+    line-height: 0;
+    pointer-events: none;
+  }
+  .wave-bottom svg { width: 100%; height: 90px; display: block; }
+  .thanks-wrap { position: relative; z-index: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .screen { animation: none; }
+    .progress-fill, .btn, .opt, .mark { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top" id="top" hidden>
+    <div class="top-row">
+      <button class="back" id="back" type="button" aria-label="이전 문항">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="progress" id="bar" role="progressbar" aria-label="설문 진행률" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+        <div class="progress-fill" id="fill"></div>
+      </div>
+      <span class="count" id="count" aria-hidden="true">0 / 10</span>
+    </div>
+  </header>
+
+  <main id="main"></main>
+
+  <footer class="bottom" id="bottom">
+    <div class="bottom-inner">
+      <button class="btn" id="next" type="button">시작하기</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+  const QUESTIONS = [
+    {
+      id: "q1", part: "기본 정보", type: "single",
+      title: "나이대를 골라 주세요.",
+      options: ["10대", "20대", "30대", "40대", "50대", "60대 이상"]
+    },
+    {
+      id: "q2", part: "기본 정보", type: "single",
+      title: "이번 제주 여행은 누구와 함께하셨나요?",
+      options: ["혼자", "친구", "연인 또는 부부", "가족 (아이 동반)", "가족 (아이 없이)", "단체 (회사, 모임 등)"]
+    },
+    {
+      id: "q3", part: "여행 중 불편한 점", type: "single",
+      title: "제주에서 주로 어떻게 이동하셨나요?",
+      hint: "하나만 골라 주세요.",
+      options: ["렌터카", "버스", "택시", "관광 투어 버스", "자전거, 전동 킥보드, 도보", { label: "기타", other: true }]
+    },
+    {
+      id: "q4", part: "여행 중 불편한 점", type: "multi", max: 3,
+      title: "제주 여행에서 가장 불편했던 점은 무엇인가요?",
+      options: [
+        "버스 노선, 배차 간격 등 대중교통 정보를 찾기 어려움",
+        "관광지, 식당의 주차 공간 부족",
+        "식당 대기 시간이 길거나 영업시간, 휴무일을 알기 어려움",
+        "갑작스러운 날씨 변화 (비, 바람, 안개 등)",
+        "관광지, 오름의 개방 여부나 출입 통제 정보를 알기 어려움",
+        "관광지 사이 동선과 이동 시간 계산이 어려움",
+        "숙소 체크인 전후로 짐 맡길 곳이 없음",
+        "화장실, 편의점 등 편의시설 찾기 어려움",
+        "가격 정보를 미리 알기 어려움",
+        { label: "기타", other: true }
+      ]
+    },
+    {
+      id: "q5", part: "여행 중 불편한 점", type: "single",
+      title: "날씨 때문에 여행 일정을 바꾼 적이 있나요?",
+      options: ["여러 번 바꿨다", "한두 번 바꿨다", "바꾸고 싶었지만 대신 갈 곳을 몰라 그대로 했다", "바꾼 적 없다"]
+    },
+    {
+      id: "q6", part: "여행 중 불편한 점", type: "multi",
+      title: "여행 중 정보를 주로 어디서 찾으셨나요?",
+      hint: "해당하는 것을 모두 골라 주세요.",
+      options: [
+        "지도 앱 (네이버 지도, 카카오맵 등)",
+        "블로그, 카페",
+        "인스타그램 등 SNS",
+        "유튜브",
+        "제주 관광 공식 사이트, 앱",
+        "숙소 직원이나 현지인",
+        { label: "기타", other: true }
+      ]
+    },
+    {
+      id: "q7", part: "여행 중 불편한 점", type: "single",
+      title: "정보를 찾을 때 가장 아쉬웠던 점은 무엇인가요?",
+      hint: "하나만 골라 주세요.",
+      options: [
+        "정보가 여러 앱과 사이트에 흩어져 있다",
+        "정보가 오래되어 실제와 다르다",
+        "광고성 글이 많아 믿기 어렵다",
+        "지금 내 위치 근처 정보만 따로 보기 어렵다",
+        "특별히 아쉬운 점이 없었다"
+      ]
+    },
+    {
+      id: "q8", part: "여행 중 불편한 점", type: "multi", max: 3,
+      title: "제주 여행 앱에 꼭 있었으면 하는 기능은 무엇인가요?",
+      options: [
+        "실시간 버스 도착 정보와 환승 안내",
+        "날씨에 따라 대신 갈 곳 추천 (비 오는 날 코스 등)",
+        "식당 대기 현황과 원격 줄서기",
+        "관광지, 오름의 개방 여부와 휴무 알림",
+        "주차장 위치와 빈자리 정보",
+        "이동 시간을 계산한 하루 일정 자동 짜기",
+        "짐 보관소, 화장실 등 편의시설 지도",
+        "병원, 약국 등 응급 정보",
+        { label: "기타", other: true }
+      ]
+    },
+    {
+      id: "q9", part: "여행 중 불편한 점", type: "single",
+      title: "이런 기능을 갖춘 제주 여행 앱이 있다면 쓰시겠어요?",
+      options: [
+        "무료라면 꼭 쓰겠다",
+        "쓸 만하면 적은 돈(커피 한 잔 값)은 낼 수 있다",
+        "지금 쓰는 앱으로 충분해서 잘 안 쓸 것 같다",
+        "잘 모르겠다"
+      ]
+    },
+    {
+      id: "q10", part: "자유 의견", type: "text", maxLength: 1000,
+      title: "제주 여행 중 가장 불편했거나 아쉬웠던 경험을 자세히 들려주세요.",
+      hint: "어떤 상황이었는지, 그때 무엇이 있었으면 좋았을지 함께 적어 주시면 큰 도움이 됩니다. (선택)",
+      placeholder: "예) 비가 와서 오름에 못 가게 됐는데, 근처에 대신 갈 실내 장소를 찾기 어려웠어요."
+    }
+  ];
+
+  // 선택지를 { label, other } 형태로 맞춤
+  QUESTIONS.forEach(q => {
+    if (q.options) q.options = q.options.map(o => typeof o === "string" ? { label: o } : o);
+    if (q.type === "multi" && q.max && !q.hint) q.hint = `최대 ${q.max}개까지 골라 주세요.`;
+  });
+
+  const STORAGE_KEY = "jeju-survey-responses";
+  const TOTAL = QUESTIONS.length;
+  const CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+
+  const el = id => document.getElementById(id);
+  const main = el("main"), topBar = el("top"), bottomBar = el("bottom");
+  const nextBtn = el("next"), backBtn = el("back");
+  const fill = el("fill"), bar = el("bar"), count = el("count");
+
+  let answers;
+  let step = -1; // -1: 시작 화면, 0~9: 문항, 10: 감사 화면
+
+  function resetAnswers() {
+    answers = {};
+    QUESTIONS.forEach(q => {
+      answers[q.id] = q.type === "text" ? { text: "" } : { selected: [], other: "" };
+    });
+  }
+
+  function make(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function otherIndex(q) {
+    return q.options ? q.options.findIndex(o => o.other) : -1;
+  }
+
+  function isAnswered(q) {
+    const a = answers[q.id];
+    if (q.type === "text") return true;
+    if (a.selected.length === 0) return false;
+    const oi = otherIndex(q);
+    if (oi >= 0 && a.selected.includes(oi) && !a.other.trim()) return false;
+    return true;
+  }
+
+  function updateNext() {
+    if (step >= 0 && step < TOTAL) nextBtn.disabled = !isAnswered(QUESTIONS[step]);
+  }
+
+  /* ---------- 화면 그리기 ---------- */
+  function render(dir) {
+    const screen = make("section", "screen" + (dir < 0 ? " from-left" : ""));
+    main.replaceChildren(screen);
+
+    if (step < 0) {
+      topBar.hidden = true;
+      bottomBar.hidden = false;
+      nextBtn.textContent = "시작하기";
+      nextBtn.className = "btn";
+      nextBtn.disabled = false;
+      renderIntro(screen);
+    } else if (step >= TOTAL) {
+      topBar.hidden = true;
+      bottomBar.hidden = true;
+      renderThanks(screen);
+    } else {
+      topBar.hidden = false;
+      bottomBar.hidden = false;
+      const last = step === TOTAL - 1;
+      nextBtn.textContent = last ? "제출하기" : "다음";
+      nextBtn.className = last ? "btn submit" : "btn";
+      fill.style.width = ((step + 1) / TOTAL * 100) + "%";
+      count.textContent = `${step + 1} / ${TOTAL}`;
+      bar.setAttribute("aria-valuenow", step + 1);
+      bar.setAttribute("aria-valuetext", `${TOTAL}문항 중 ${step + 1}번째`);
+      renderQuestion(screen, QUESTIONS[step], step);
+      updateNext();
+    }
+
+    window.scrollTo(0, 0);
+    const focusTarget = screen.querySelector("[data-focus]");
+    if (focusTarget) focusTarget.focus({ preventScroll: true });
+  }
+
+  function renderIntro(screen) {
+    const hero = make("div", "hero");
+    hero.innerHTML = `
+      <svg viewBox="0 0 360 210" role="img" aria-label="한라산과 유채꽃, 바다가 있는 제주 풍경">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#CBEDEE"/>
+            <stop offset="1" stop-color="#FBF6EE"/>
+          </linearGradient>
+        </defs>
+        <rect width="360" height="210" fill="url(#sky)"/>
+        <circle cx="282" cy="56" r="24" fill="#F0801A"/>
+        <path d="M274 34c2-6 7-10 13-11" stroke="#3E8E5A" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M0 140C60 122 102 66 180 58c74 8 118 58 180 76v76H0z" fill="#5B8C6A"/>
+        <path d="M158 62c12-5 32-5 44 0" stroke="#3F6E50" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M14 156c22-26 62-28 92-4z" fill="#7FA97F"/>
+        <path d="M240 152c26-22 62-20 86 2z" fill="#7FA97F"/>
+        <path d="M0 154c84-12 196 10 360-4v22H0z" fill="#F7C948"/>
+        <path d="M0 172c30-8 60 8 90 0s60-8 90 0 60 8 90 0 60-8 90 0v38H0z" fill="#1AA0A6"/>
+        <path d="M0 184c30-8 60 8 90 0s60-8 90 0 60 8 90 0 60-8 90 0v26H0z" fill="#0B7A8A"/>
+      </svg>`;
+    const title = make("h1", "intro-title");
+    title.innerHTML = "제주 여행,<br><em>어떤 점이 불편</em>했나요?";
+    title.tabIndex = -1;
+    title.dataset.focus = "";
+    const text = make("p", "intro-text",
+      "제주를 여행하는 분들께 도움이 되는 앱을 만들고 있어요. 여행하면서 겪은 불편을 알려 주시면 앱을 만드는 데 소중하게 쓰겠습니다.");
+    const meta = make("ul", "meta");
+    ["10문항", "약 3분", "익명 응답"].forEach(t => {
+      const li = make("li");
+      li.append(make("span", "dot"), document.createTextNode(t));
+      meta.append(li);
+    });
+    screen.append(hero, title, text, meta);
+  }
+
+  function renderQuestion(screen, q, index) {
+    const a = answers[q.id];
+    const headingId = q.id + "-title";
+
+    const part = make("span", "part", q.part);
+    const h = make("h2", "q");
+    h.id = headingId;
+    h.tabIndex = -1;
+    h.dataset.focus = "";
+    h.append(make("span", "q-num", (index + 1) + "."), document.createTextNode(q.title));
+    screen.append(part, h);
+
+    const hint = make("p", "hint");
+    hint.setAttribute("aria-live", "polite");
+    screen.append(hint);
+
+    if (q.type === "text") {
+      hint.textContent = q.hint || "";
+      const ta = make("textarea", "field");
+      ta.placeholder = q.placeholder || "";
+      ta.maxLength = q.maxLength;
+      ta.value = a.text;
+      ta.setAttribute("aria-labelledby", headingId);
+      const counter = make("div", "char-count", `${a.text.length} / ${q.maxLength}`);
+      ta.addEventListener("input", () => {
+        a.text = ta.value;
+        counter.textContent = `${a.text.length} / ${q.maxLength}`;
+      });
+      screen.append(ta, counter);
+      return;
+    }
+
+    const list = make("div", "options " + q.type);
+    list.setAttribute("role", q.type === "single" ? "radiogroup" : "group");
+    list.setAttribute("aria-labelledby", headingId);
+    const labels = [];
+    let otherWrap = null, otherInput = null;
+
+    q.options.forEach((opt, i) => {
+      const label = make("label", "opt");
+      const input = make("input");
+      input.type = q.type === "single" ? "radio" : "checkbox";
+      input.name = q.id;
+      input.value = String(i);
+      input.checked = a.selected.includes(i);
+      const mark = make("span", "mark");
+      mark.innerHTML = CHECK;
+      label.append(input, mark, make("span", null, opt.label));
+      list.append(label);
+      labels.push({ label, input });
+
+      input.addEventListener("change", () => {
+        if (q.type === "single") {
+          a.selected = input.checked ? [i] : [];
+        } else if (input.checked) {
+          if (!a.selected.includes(i)) a.selected.push(i);
+        } else {
+          a.selected = a.selected.filter(x => x !== i);
+        }
+        sync();
+        if (opt.other && input.checked && otherInput) otherInput.focus();
+      });
+
+      if (opt.other) {
+        otherWrap = make("div", "other-wrap");
+        otherInput = make("input", "field");
+        otherInput.type = "text";
+        otherInput.placeholder = "직접 적어 주세요";
+        otherInput.maxLength = 100;
+        otherInput.value = a.other;
+        otherInput.setAttribute("aria-label", "기타 내용");
+        otherInput.addEventListener("input", () => { a.other = otherInput.value; updateNext(); });
+        otherWrap.append(otherInput);
+        list.append(otherWrap);
+      }
+    });
+
+    screen.append(list);
+
+    function sync() {
+      const full = q.max && a.selected.length >= q.max;
+      labels.forEach(({ label, input }, i) => {
+        const on = a.selected.includes(i);
+        input.checked = on;
+        label.classList.toggle("selected", on);
+        const lock = Boolean(full && !on);
+        input.disabled = lock;
+        label.classList.toggle("disabled", lock);
+      });
+      if (otherWrap) otherWrap.hidden = !a.selected.includes(otherIndex(q));
+
+      if (q.max) {
+        hint.innerHTML = "";
+        hint.append(document.createTextNode(q.hint + " "));
+        hint.append(make("strong", null, `${a.selected.length}/${q.max} 선택`));
+      } else {
+        hint.textContent = q.hint || "";
+      }
+      updateNext();
+    }
+
+    sync();
+  }
+
+  function renderThanks(screen) {
+    const wrap = make("div", "thanks thanks-wrap");
+    wrap.innerHTML = `
+      <svg viewBox="0 0 120 120" role="img" aria-label="귤">
+        <circle cx="60" cy="68" r="40" fill="#F0801A"/>
+        <circle cx="46" cy="56" r="9" fill="#FFB067" opacity="0.65"/>
+        <path d="M60 28c0-8 2-14 6-18" stroke="#5B4636" stroke-width="4" stroke-linecap="round" fill="none"/>
+        <path d="M64 24c10-12 28-12 34-6-8 12-24 14-34 6z" fill="#3E8E5A"/>
+      </svg>`;
+    const title = make("h2", "thanks-title", "고맙수다!");
+    title.tabIndex = -1;
+    title.dataset.focus = "";
+    const text = make("p", "thanks-text",
+      "소중한 응답 감사합니다. 보내 주신 의견은 제주 여행자를 위한 앱을 만드는 데 쓰겠습니다.");
+    const sub = make("p", "thanks-sub", "즐거운 제주 여행 되세요!");
+    const again = make("button", "btn btn-ghost", "처음으로");
+    again.type = "button";
+    again.addEventListener("click", () => { resetAnswers(); step = -1; render(-1); });
+    wrap.append(title, text, sub, again);
+    screen.append(wrap);
+
+    const wave = make("div", "wave-bottom");
+    wave.setAttribute("aria-hidden", "true");
+    wave.innerHTML = `
+      <svg viewBox="0 0 360 90" preserveAspectRatio="none">
+        <path d="M0 30c30-10 60 10 90 0s60-10 90 0 60 10 90 0 60-10 90 0v60H0z" fill="#1AA0A6"/>
+        <path d="M0 48c30-10 60 10 90 0s60-10 90 0 60 10 90 0 60-10 90 0v42H0z" fill="#0B7A8A"/>
+      </svg>`;
+    screen.append(wave);
+  }
+
+  /* ---------- 제출 ---------- */
+  function buildResponse() {
+    const result = { submittedAt: new Date().toISOString(), answers: {} };
+    QUESTIONS.forEach(q => {
+      const a = answers[q.id];
+      if (q.type === "text") {
+        result.answers[q.id] = a.text.trim();
+        return;
+      }
+      const picked = a.selected.slice().sort((x, y) => x - y).map(i => {
+        const opt = q.options[i];
+        return opt.other ? `기타: ${a.other.trim()}` : opt.label;
+      });
+      result.answers[q.id] = q.type === "single" ? picked[0] : picked;
+    });
+    return result;
+  }
+
+  function submit() {
+    const response = buildResponse();
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      saved.push(response);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    } catch (e) {
+      console.warn("응답을 저장하지 못했습니다.", e);
+    }
+    console.log("제출된 응답", response);
+    step = TOTAL;
+    render(1);
+  }
+
+  /* ---------- 버튼 ---------- */
+  nextBtn.addEventListener("click", () => {
+    if (step < 0) { step = 0; render(1); return; }
+    if (!isAnswered(QUESTIONS[step])) return;
+    if (step === TOTAL - 1) { submit(); return; }
+    step += 1;
+    render(1);
+  });
+
+  backBtn.addEventListener("click", () => {
+    step -= 1;
+    render(-1);
+  });
+
+  resetAnswers();
+  render(1);
+</script>
+</body>
+</html>
