@@ -67,6 +67,19 @@
   }
 
   async function downloadTemplate(withSample) {
+    if (hasChrome) {
+      // 다운로드가 시작되면 팝업이 닫힐 수 있어서 백그라운드에 맡깁니다.
+      showStatus({ state: 'running', message: '양식을 만드는 중이에요…' });
+      try {
+        const res = await chrome.runtime.sendMessage({ type: 'download-template', withSample });
+        if (!res || !res.ok) throw new Error((res && res.message) || '백그라운드에서 답이 없어요.');
+        showStatus({ state: 'done', message: `"${res.fileName}"을(를) 다운로드 폴더에 저장했어요. 엑셀로 열어 적어 주세요.` });
+      } catch (e) {
+        showStatus({ state: 'error', message: '양식을 만들지 못했어요. ' + e.message });
+      }
+      return;
+    }
+    // 확장 프로그램 밖(미리보기)에서 열었을 때
     try {
       let sample = null;
       if (withSample) {
@@ -178,7 +191,9 @@
     const el = $('status');
     el.hidden = false;
     el.className = 'status ' + s.state;
-    if (s.state === 'running') {
+    if (s.message && s.state !== 'error') {
+      el.textContent = s.message;
+    } else if (s.state === 'running') {
       el.textContent = '폼에 넣는 중이에요… 구글 로그인 창이 뜨면 허용해 주세요. 이 창이 닫혀도 계속 진행돼요.';
     } else if (s.state === 'done') {
       el.textContent = `완료! 문항과 구분 제목 ${s.created}개를 넣었어요` + (s.deleted ? ` (기존 ${s.deleted}개 삭제)` : '') +
