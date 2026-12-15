@@ -136,3 +136,5 @@ button.ghost {
 button.ghost:hover { background: #d5ebf2; }
 .hint { margin: 6px 0 0; font-size: 11px; color: #7a8b91; }
 .badge.short { background: #9a7bb5; }
+.why { margin: 8px 2px 0; font-size: 12px; line-height: 1.5; color: var(--danger); }
+.why::before { content: "버튼이 안 눌리는 이유: "; font-weight: 700; }

@@ -173,6 +173,17 @@
     btn.classList.toggle('danger', replace);
     const ready = !!survey && survey.items.some(it => it.kind === 'question');
     btn.disabled = !(hasChrome && configured && formId && ready);
+
+    // 왜 막혔는지 알려 주기 (먼저 해야 할 것부터)
+    let why = '';
+    if (!hasChrome) why = '확장 프로그램으로 연 창이 아니에요. 크롬 툴바의 아이콘을 눌러 열어 주세요.';
+    else if (!configured) why = 'manifest.json 에 client_id 가 아직 없어요. README.md 의 "처음 한 번 하는 설정"을 마친 뒤 확장 프로그램을 새로고침해 주세요.';
+    else if (!formId) why = '지금 탭이 구글 폼 "수정" 화면이 아니에요. 폼 수정 화면(docs.google.com/forms/d/…/edit)을 연 채로 아이콘을 다시 눌러 주세요.';
+    else if (!survey) why = '설문 파일(엑셀 양식)을 먼저 올려 주세요.';
+    else if (!ready) why = '올린 파일에서 질문을 찾지 못했어요. 위의 빨간 안내를 확인해 주세요.';
+    const whyEl = $('why');
+    whyEl.textContent = why;
+    whyEl.hidden = !why;
   }
 
   async function start() {
