@@ -9,6 +9,14 @@
 
 버전을 올리는 방법은 README.md 의 "버전 관리"를 보세요.
 
+## [1.2.0] - 2026-12-15
+
+### 추가
+- 확장 프로그램 ID를 `apddpigamohecfkmjmcklhbcbjpbbggj` 로 고정했어요. (manifest.json 의 `key`)
+  어느 컴퓨터·폴더에서 로드해도 ID가 같아서 Google Cloud 설정을 다시 하지 않아도 돼요.
+- Google Cloud 설정을 마치고 client_id 를 넣었어요. 이제 바로 폼에 입력할 수 있어요.
+  (테스트 사용자: k29333869@gmail.com)
+
 ## [1.1.2] - 2026-12-15
 
 ### 고침

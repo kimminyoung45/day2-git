@@ -50,11 +50,16 @@
 
 확장 프로그램이 내 구글 계정으로 폼을 고치려면, 구글에 "이 프로그램이 폼을 고쳐도 된다"고 등록해야 합니다.
 
+> **이 저장소는 2~5단계가 이미 끝나 있어요.** (Google Cloud 프로젝트 "My Project 53489",
+> 테스트 사용자 `k29333869@gmail.com`, client_id 입력 완료) 1단계 설치만 하면 바로 쓸 수 있어요.
+> 다른 구글 계정으로 쓰려면 Google Cloud 콘솔 → Google 인증 플랫폼 → 대상 → 테스트 사용자에 그 계정을 추가하세요.
+
 ### 1. 확장 프로그램 설치하기
 1. 크롬 주소창에 `chrome://extensions` 를 입력합니다.
 2. 오른쪽 위 **개발자 모드**를 켭니다.
 3. **압축해제된 확장 프로그램을 로드합니다** → 이 `chrome-extension` 폴더를 고릅니다.
-4. 카드에 나오는 **ID**(영문 32자)를 복사해 둡니다. 폴더 위치를 옮기면 ID가 바뀌니 그대로 두세요.
+4. 카드의 ID가 **`apddpigamohecfkmjmcklhbcbjpbbggj`** 인지 확인합니다.
+   manifest.json 의 `key` 로 ID를 고정해 두어서, 어느 컴퓨터·폴더에서 로드해도 같은 ID예요.
 
 ### 2. Google Cloud 프로젝트 만들고 Forms API 켜기
 1. https://console.cloud.google.com 에 폼을 만든 구글 계정으로 들어갑니다.
@@ -69,7 +74,7 @@
 ### 4. 클라이언트 ID 만들기
 1. **API 및 서비스 → 사용자 인증 정보 → 사용자 인증 정보 만들기 → OAuth 클라이언트 ID**.
 2. 애플리케이션 유형: **Chrome 확장 프로그램**.
-3. 항목 ID 칸에 1단계에서 복사한 확장 프로그램 ID를 붙여 넣고 만들기.
+3. 항목 ID 칸에 확장 프로그램 ID(`apddpigamohecfkmjmcklhbcbjpbbggj`)를 넣고 만들기.
 4. 나온 **클라이언트 ID**(`…apps.googleusercontent.com`)를 복사합니다.
 
 ### 5. manifest.json 에 넣기
