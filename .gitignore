@@ -1,2 +1,13 @@
 # 확장 프로그램 배포용 zip (tools/release.ps1 이 만듦)
 chrome-extension/dist/
+
+# 비밀 값(API 키 등)이 들어갈 수 있는 파일은 올리지 않아요
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+config.local.js
+config.secret.js
+*.local.json
